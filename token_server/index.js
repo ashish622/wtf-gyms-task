@@ -65,6 +65,8 @@ wss.on('connection', (ws) => {
       } else if (message.type === 'NEW_SESSION_LOG') {
         syncState.sessionLogs.push(message.payload);
         broadcast({ type: 'SESSION_LOG_ADDED', payload: message.payload });
+      } else if (message.type === 'RTC_MEDIA_STATE') {
+        broadcast({ type: 'RTC_MEDIA_STATE_UPDATED', payload: message.payload });
       }
     } catch (e) {
       console.error('[WS] Error processing message:', e.message);

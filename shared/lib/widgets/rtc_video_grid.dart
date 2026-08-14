@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../utils/app_colors.dart';
 import '../utils/dev_logger.dart';
+import '../services/sync_service.dart';
 
 class RtcVideoRoomScreen extends StatefulWidget {
   final String roomId;
@@ -82,6 +83,9 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final selfId = widget.role == 'trainer' ? 'trainer_aarav' : 'member_dk';
+    final peerId = widget.role == 'trainer' ? 'member_dk' : 'trainer_aarav';
+
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
       appBar: AppBar(
@@ -118,125 +122,147 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
           ],
         ),
       ),
-      body: Stack(
-        children: [
-          // Video Tiles Grid
-          Column(
+      body: StreamBuilder<Map<String, Map<String, bool>>>(
+        stream: SyncService().rtcMediaStream,
+        builder: (context, snapshot) {
+          final mediaMap = snapshot.data ?? {};
+          final peerMediaState = mediaMap[peerId];
+          final isPeerMuted = peerMediaState?['isMuted'] ?? false;
+          final isPeerVideoOff = peerMediaState?['isVideoOff'] ?? false;
+
+          return Stack(
             children: [
-              // Peer Video Tile
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: _buildVideoTile(
-                    name: widget.peerName,
-                    role: widget.role == 'trainer' ? 'Member' : 'Trainer',
-                    isSelf: false,
-                    isVideoActive: true,
-                    isMuted: false,
-                    bgColor: const Color(0xFF1E293B),
+              // Video Tiles Grid
+              Column(
+                children: [
+                  // Peer Video Tile
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: _buildVideoTile(
+                        name: widget.peerName,
+                        role: widget.role == 'trainer' ? 'Member' : 'Trainer',
+                        isSelf: false,
+                        isVideoActive: !isPeerVideoOff,
+                        isMuted: isPeerMuted,
+                        bgColor: const Color(0xFF1E293B),
+                      ),
+                    ),
+                  ),
+
+                  // Self Video Tile
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: _buildVideoTile(
+                        name: '${widget.userName} (You)',
+                        role: widget.role.toUpperCase(),
+                        isSelf: true,
+                        isVideoActive: !isVideoOff,
+                        isMuted: isMuted,
+                        bgColor: const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+
+                  // Bottom Control Bar
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF1E293B),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        // Mute / Unmute
+                        _buildControlButton(
+                          icon: isMuted ? Icons.mic_off : Icons.mic,
+                          label: isMuted ? 'Unmute' : 'Mute',
+                          color: isMuted ? Colors.redAccent : Colors.white24,
+                          iconColor: Colors.white,
+                          onPressed: () {
+                            final newMute = !isMuted;
+                            setState(() => isMuted = newMute);
+                            SyncService().sendRtcMediaState(
+                              userId: selfId,
+                              isMuted: newMute,
+                              isVideoOff: isVideoOff,
+                            );
+                            DevLogger.rtc('Toggle mute: $newMute');
+                          },
+                        ),
+
+                        // Video On / Off
+                        _buildControlButton(
+                          icon: isVideoOff ? Icons.videocam_off : Icons.videocam,
+                          label: isVideoOff ? 'Cam On' : 'Cam Off',
+                          color: isVideoOff ? Colors.redAccent : Colors.white24,
+                          iconColor: Colors.white,
+                          onPressed: () {
+                            final newVideoOff = !isVideoOff;
+                            setState(() => isVideoOff = newVideoOff);
+                            SyncService().sendRtcMediaState(
+                              userId: selfId,
+                              isMuted: isMuted,
+                              isVideoOff: newVideoOff,
+                            );
+                            DevLogger.rtc('Toggle video: $newVideoOff');
+                          },
+                        ),
+
+                        // Flip Camera
+                        _buildControlButton(
+                          icon: Icons.cameraswitch,
+                          label: 'Flip',
+                          color: Colors.white24,
+                          iconColor: Colors.white,
+                          onPressed: () {
+                            setState(() => isFrontCamera = !isFrontCamera);
+                            DevLogger.rtc('Flip camera: front=$isFrontCamera');
+                          },
+                        ),
+
+                        // End Call Button
+                        _buildControlButton(
+                          icon: Icons.call_end,
+                          label: 'End Call',
+                          color: Colors.red,
+                          iconColor: Colors.white,
+                          onPressed: _handleEndCall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              // Reconnecting Loader Overlay
+              if (isReconnecting)
+                Container(
+                  color: Colors.black.withValues(alpha: 0.7),
+                  child: const Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(color: AppColors.info),
+                        SizedBox(height: 16),
+                        Text(
+                          'Reconnecting 100ms RTC stream...',
+                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Restoring video & audio packet state',
+                          style: TextStyle(color: Colors.white54, fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-
-              // Self Video Tile
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: _buildVideoTile(
-                    name: '${widget.userName} (You)',
-                    role: widget.role.toUpperCase(),
-                    isSelf: true,
-                    isVideoActive: !isVideoOff,
-                    isMuted: isMuted,
-                    bgColor: const Color(0xFF334155),
-                  ),
-                ),
-              ),
-
-              // Bottom Control Bar
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF1E293B),
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    // Mute / Unmute
-                    _buildControlButton(
-                      icon: isMuted ? Icons.mic_off : Icons.mic,
-                      label: isMuted ? 'Unmute' : 'Mute',
-                      color: isMuted ? Colors.redAccent : Colors.white24,
-                      iconColor: Colors.white,
-                      onPressed: () {
-                        setState(() => isMuted = !isMuted);
-                        DevLogger.rtc('Toggle mute: $isMuted');
-                      },
-                    ),
-
-                    // Video On / Off
-                    _buildControlButton(
-                      icon: isVideoOff ? Icons.videocam_off : Icons.videocam,
-                      label: isVideoOff ? 'Cam On' : 'Cam Off',
-                      color: isVideoOff ? Colors.redAccent : Colors.white24,
-                      iconColor: Colors.white,
-                      onPressed: () {
-                        setState(() => isVideoOff = !isVideoOff);
-                        DevLogger.rtc('Toggle video: $isVideoOff');
-                      },
-                    ),
-
-                    // Flip Camera
-                    _buildControlButton(
-                      icon: Icons.cameraswitch,
-                      label: 'Flip',
-                      color: Colors.white24,
-                      iconColor: Colors.white,
-                      onPressed: () {
-                        setState(() => isFrontCamera = !isFrontCamera);
-                        DevLogger.rtc('Flip camera: front=$isFrontCamera');
-                      },
-                    ),
-
-                    // End Call Button
-                    _buildControlButton(
-                      icon: Icons.call_end,
-                      label: 'End Call',
-                      color: Colors.red,
-                      iconColor: Colors.white,
-                      onPressed: _handleEndCall,
-                    ),
-                  ],
-                ),
-              ),
             ],
-          ),
-
-          // Reconnecting Loader Overlay
-          if (isReconnecting)
-            Container(
-              color: Colors.black.withValues(alpha: 0.7),
-              child: const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(color: AppColors.info),
-                    SizedBox(height: 16),
-                    Text(
-                      'Reconnecting 100ms RTC stream...',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Restoring video & audio packet state',
-                      style: TextStyle(color: Colors.white54, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
+          );
+        },
       ),
     );
   }

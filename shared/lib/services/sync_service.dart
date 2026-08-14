@@ -22,16 +22,19 @@ class SyncService {
   final _callRequestStreamController = StreamController<List<CallRequestModel>>.broadcast();
   final _sessionLogStreamController = StreamController<List<SessionLogModel>>.broadcast();
   final _typingStreamController = StreamController<Map<String, bool>>.broadcast();
+  final _rtcMediaStreamController = StreamController<Map<String, Map<String, bool>>>.broadcast();
 
   List<MessageModel> _messages = [];
   List<CallRequestModel> _callRequests = [];
   List<SessionLogModel> _sessionLogs = [];
   final Map<String, bool> _typingUsers = {};
+  final Map<String, Map<String, bool>> _rtcMediaStates = {};
 
   Stream<List<MessageModel>> get messageStream => _messageStreamController.stream;
   Stream<List<CallRequestModel>> get callRequestStream => _callRequestStreamController.stream;
   Stream<List<SessionLogModel>> get sessionLogStream => _sessionLogStreamController.stream;
   Stream<Map<String, bool>> get typingStream => _typingStreamController.stream;
+  Stream<Map<String, Map<String, bool>>> get rtcMediaStream => _rtcMediaStreamController.stream;
 
   List<MessageModel> get messages => List.unmodifiable(_messages);
   List<CallRequestModel> get callRequests => List.unmodifiable(_callRequests);
@@ -174,10 +177,23 @@ class SyncService {
         }
         DevLogger.rtc('Session log added: ${log.id} (${log.durationSec}s)');
         _notifySessionLogs();
+      } else if (type == 'RTC_MEDIA_STATE_UPDATED' && payload != null) {
+        final userId = payload['userId'] as String;
+        final isMuted = payload['isMuted'] as bool;
+        final isVideoOff = payload['isVideoOff'] as bool;
+        _rtcMediaStates[userId] = {'isMuted': isMuted, 'isVideoOff': isVideoOff};
+        _rtcMediaStreamController.add(Map.unmodifiable(_rtcMediaStates));
+        DevLogger.rtc('Peer media state updated for $userId: muted=$isMuted, videoOff=$isVideoOff');
       }
     } catch (e) {
       DevLogger.auth('Error handling server WS message', error: e.toString());
     }
+  }
+
+  void sendRtcMediaState({required String userId, required bool isMuted, required bool isVideoOff}) {
+    _rtcMediaStates[userId] = {'isMuted': isMuted, 'isVideoOff': isVideoOff};
+    _rtcMediaStreamController.add(Map.unmodifiable(_rtcMediaStates));
+    _sendWs('RTC_MEDIA_STATE', {'userId': userId, 'isMuted': isMuted, 'isVideoOff': isVideoOff});
   }
 
   void _sendWs(String type, Map<String, dynamic> payload) {
