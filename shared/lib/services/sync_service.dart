@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -46,8 +45,7 @@ class SyncService {
 
   String get _defaultHost {
     if (kIsWeb) return 'localhost';
-    if (Platform.isAndroid) return '10.0.2.2';
-    // LAN IP for physical device testing
+    // Use Mac LAN IP for real physical iOS & Android devices
     return '192.168.1.27';
   }
 
