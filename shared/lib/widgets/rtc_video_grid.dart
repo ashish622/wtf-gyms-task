@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:camera/camera.dart';
 import '../utils/app_colors.dart';
 import '../utils/dev_logger.dart';
 import '../services/sync_service.dart';
@@ -34,11 +35,17 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
   Timer? _durationTimer;
   int elapsedSeconds = 0;
 
+  List<CameraDescription> _cameras = [];
+  CameraController? _cameraController;
+  bool _isCameraInitialized = false;
+
   @override
   void initState() {
     super.initState();
     startedAt = DateTime.now();
     DevLogger.rtc('Joined 100ms room ${widget.roomId} as ${widget.role} (${widget.userName})');
+
+    _initCamera();
 
     _durationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted && !isReconnecting) {
@@ -63,9 +70,45 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
     });
   }
 
+  Future<void> _initCamera() async {
+    try {
+      _cameras = await availableCameras();
+      if (_cameras.isNotEmpty) {
+        final lens = isFrontCamera ? CameraLensDirection.front : CameraLensDirection.back;
+        final selectedCamera = _cameras.firstWhere(
+          (c) => c.lensDirection == lens,
+          orElse: () => _cameras.first,
+        );
+
+        _cameraController = CameraController(
+          selectedCamera,
+          ResolutionPreset.medium,
+          enableAudio: false,
+        );
+        await _cameraController!.initialize();
+        if (mounted) {
+          setState(() => _isCameraInitialized = true);
+        }
+      }
+    } catch (e) {
+      DevLogger.rtc('Camera sensor initialization note', error: e.toString());
+    }
+  }
+
+  Future<void> _toggleCameraDirection() async {
+    setState(() {
+      isFrontCamera = !isFrontCamera;
+      _isCameraInitialized = false;
+    });
+    await _cameraController?.dispose();
+    _cameraController = null;
+    await _initCamera();
+  }
+
   @override
   void dispose() {
     _durationTimer?.cancel();
+    _cameraController?.dispose();
     super.dispose();
   }
 
@@ -218,8 +261,8 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
                           color: Colors.white24,
                           iconColor: Colors.white,
                           onPressed: () {
-                            setState(() => isFrontCamera = !isFrontCamera);
-                            DevLogger.rtc('Flip camera: front=$isFrontCamera');
+                            _toggleCameraDirection();
+                            DevLogger.rtc('Flip camera lens: front=$isFrontCamera');
                           },
                         ),
 
@@ -294,17 +337,20 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
               Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    isSelf
-                        ? (widget.role == 'trainer'
-                            ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'
-                            : 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=800')
-                        : (widget.role == 'trainer'
-                            ? 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=800'
-                            : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'),
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(color: const Color(0xFF1E293B)),
-                  ),
+                  if (isSelf && _isCameraInitialized && _cameraController != null && _cameraController!.value.isInitialized)
+                    CameraPreview(_cameraController!)
+                  else
+                    Image.network(
+                      isSelf
+                          ? (widget.role == 'trainer'
+                              ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'
+                              : 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=800')
+                          : (widget.role == 'trainer'
+                              ? 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=800'
+                              : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(color: const Color(0xFF1E293B)),
+                    ),
                   Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
