@@ -91,35 +91,43 @@ class _ScheduleCallViewState extends State<ScheduleCallView> {
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: ChoiceChip(
-                        selectedColor: AppColors.guruPrimary,
-                        backgroundColor: AppColors.surfaceVariant,
-                        labelPadding: const EdgeInsets.symmetric(vertical: 8),
-                        label: Column(
-                          children: [
-                            Text(
-                              DateFormat('EEE').format(date),
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : AppColors.textSecondary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                              ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => setState(() => selectedDate = date),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                          decoration: BoxDecoration(
+                            color: isSelected ? AppColors.guruPrimary : AppColors.surfaceVariant,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected ? AppColors.guruPrimary : AppColors.border,
+                              width: isSelected ? 2 : 1,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              DateFormat('MMM d').format(date),
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : AppColors.textPrimary,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                DateFormat('EEE').format(date),
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : AppColors.textSecondary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 4),
+                              Text(
+                                DateFormat('MMM d').format(date),
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        selected: isSelected,
-                        onSelected: (val) {
-                          if (val) setState(() => selectedDate = date);
-                        },
                       ),
                     ),
                   );
