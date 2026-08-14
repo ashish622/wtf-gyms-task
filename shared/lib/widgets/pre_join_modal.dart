@@ -58,53 +58,13 @@ class _PreJoinDeviceCheckModalState extends State<PreJoinDeviceCheckModal> {
       final isMicDenied = micStatus.isDenied || micStatus.isPermanentlyDenied;
 
       if (isCameraDenied || isMicDenied) {
-        final isPermanentlyDenied = cameraStatus.isPermanentlyDenied || micStatus.isPermanentlyDenied;
-
-        showDialog(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Row(
-              children: [
-                Icon(Icons.videocam_off, color: AppColors.error),
-                SizedBox(width: 8),
-                Text('Permissions Required'),
-              ],
-            ),
-            content: Text(
-              isPermanentlyDenied
-                  ? 'Camera and Microphone permissions are permanently denied. Please enable them in your device settings to participate in 100ms video calls.'
-                  : 'Camera and Microphone access are needed for 100ms video calls.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
-              ),
-              if (isPermanentlyDenied)
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.guruPrimary),
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                    openAppSettings();
-                  },
-                  icon: const Icon(Icons.settings, size: 16),
-                  label: const Text('Open Settings'),
-                )
-              else
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.guruPrimary),
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                    _requestPermissions();
-                  },
-                  child: const Text('Grant Access'),
-                ),
-            ],
-          ),
-        );
+        setState(() {
+          if (isCameraDenied) isCameraOn = false;
+          if (isMicDenied) isMicOn = false;
+        });
       }
     } catch (e) {
-      DevLogger.rtc('Permission request error', error: e.toString());
+      DevLogger.rtc('Permission request note: $e');
     }
   }
 
@@ -249,6 +209,35 @@ class _PreJoinDeviceCheckModalState extends State<PreJoinDeviceCheckModal> {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+
+          if (!isCameraOn || !isMicOn) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.amber.shade400),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline, color: Colors.amber, size: 18),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Cam/Mic disabled. You can join the room now and open settings anytime.',
+                      style: TextStyle(fontSize: 12, color: Colors.black87),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => openAppSettings(),
+                    child: const Text('Settings', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           const SizedBox(height: 24),
 
           SizedBox(

@@ -172,6 +172,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
   }
 
   Future<void> _initCamera() async {
+    final selfId = widget.role == 'trainer' ? 'trainer_aarav' : 'member_dk';
     try {
       _cameras = await availableCameras();
       if (_cameras.isNotEmpty) {
@@ -190,9 +191,19 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
         if (mounted) {
           setState(() => _isCameraInitialized = true);
         }
+      } else {
+        DevLogger.rtc('No camera hardware found on device/simulator.');
+        if (mounted) {
+          setState(() => isVideoOff = true);
+          SyncService().sendRtcMediaState(userId: selfId, isMuted: isMuted, isVideoOff: true);
+        }
       }
     } catch (e) {
       DevLogger.rtc('Camera sensor initialization note', error: e.toString());
+      if (mounted) {
+        setState(() => isVideoOff = true);
+        SyncService().sendRtcMediaState(userId: selfId, isMuted: isMuted, isVideoOff: true);
+      }
     }
   }
 
