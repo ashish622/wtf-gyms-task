@@ -29,6 +29,13 @@ class SyncService {
   List<SessionLogModel> _sessionLogs = [];
   final Map<String, bool> _typingUsers = {};
   final Map<String, Map<String, bool>> _rtcMediaStates = {};
+  final Map<String, Map<String, dynamic>> _activeRtcPeersByRoom = {};
+
+  bool isPeerActiveInRoom(String roomId, String peerId) {
+    final roomPeers = _activeRtcPeersByRoom[roomId];
+    if (roomPeers == null) return false;
+    return roomPeers.containsKey(peerId);
+  }
 
   Stream<List<MessageModel>> get messageStream => _messageStreamController.stream;
   Stream<List<CallRequestModel>> get callRequestStream => _callRequestStreamController.stream;
@@ -132,6 +139,14 @@ class SyncService {
             _notifySessionLogs();
           }
         }
+        if (payload['activeRtcPeers'] != null) {
+          final peersMap = payload['activeRtcPeers'] as Map<String, dynamic>;
+          peersMap.forEach((roomId, roomPeersData) {
+            if (roomPeersData is Map) {
+              _activeRtcPeersByRoom[roomId] = Map<String, dynamic>.from(roomPeersData);
+            }
+          });
+        }
       } else if (type == 'NEW_MESSAGE' && payload != null) {
         final msg = MessageModel.fromJson(payload);
         final index = _messages.indexWhere((m) => m.id == msg.id);
@@ -201,6 +216,15 @@ class SyncService {
         _rtcMediaStreamController.add(Map.unmodifiable(_rtcMediaStates));
         DevLogger.rtc('Peer media state updated for $userId: muted=$isMuted, videoOff=$isVideoOff');
       } else if ((type == 'RTC_PEER_JOINED' || type == 'RTC_PEER_LEFT') && payload != null) {
+        final roomId = payload['roomId'] as String?;
+        final userId = payload['userId'] as String?;
+        if (roomId != null && userId != null) {
+          if (type == 'RTC_PEER_JOINED') {
+            _activeRtcPeersByRoom.putIfAbsent(roomId, () => {})[userId] = payload;
+          } else {
+            _activeRtcPeersByRoom[roomId]?.remove(userId);
+          }
+        }
         _rtcPeerEventStreamController.add({
           'event': type,
           'payload': payload,

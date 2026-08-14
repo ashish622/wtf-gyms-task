@@ -57,6 +57,13 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
     DevLogger.rtc('Joined 100ms room ${widget.roomId} as ${widget.role} (${widget.userName})');
 
     final selfId = widget.role == 'trainer' ? 'trainer_aarav' : 'member_dk';
+    final peerId = widget.role == 'trainer' ? 'member_dk' : 'trainer_aarav';
+
+    // Check if peer is already active in room
+    if (SyncService().isPeerActiveInRoom(widget.roomId, peerId)) {
+      isPeerInRoom = true;
+      DevLogger.rtc('Peer $peerId is already active in room ${widget.roomId}');
+    }
 
     // Broadcast local user joined
     SyncService().sendRtcPeerJoined(

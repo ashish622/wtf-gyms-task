@@ -21,7 +21,8 @@ const syncState = {
   messages: [],
   callRequests: [],
   sessionLogs: [],
-  typing: {}
+  typing: {},
+  activeRtcPeers: {}
 };
 
 // Connected WebSocket clients
@@ -68,10 +69,19 @@ wss.on('connection', (ws) => {
       } else if (message.type === 'RTC_MEDIA_STATE') {
         broadcast({ type: 'RTC_MEDIA_STATE_UPDATED', payload: message.payload });
       } else if (message.type === 'RTC_PEER_JOINED') {
-        console.log(`[WS] Peer joined RTC room: ${message.payload.userName} (${message.payload.userId})`);
+        const { roomId, userId } = message.payload;
+        if (!syncState.activeRtcPeers[roomId]) {
+          syncState.activeRtcPeers[roomId] = {};
+        }
+        syncState.activeRtcPeers[roomId][userId] = message.payload;
+        console.log(`[WS] Peer joined RTC room ${roomId}: ${message.payload.userName} (${userId})`);
         broadcast({ type: 'RTC_PEER_JOINED', payload: message.payload });
       } else if (message.type === 'RTC_PEER_LEFT') {
-        console.log(`[WS] Peer left RTC room: ${message.payload.userName} (${message.payload.userId})`);
+        const { roomId, userId } = message.payload;
+        if (syncState.activeRtcPeers[roomId]) {
+          delete syncState.activeRtcPeers[roomId][userId];
+        }
+        console.log(`[WS] Peer left RTC room ${roomId}: ${message.payload.userName} (${userId})`);
         broadcast({ type: 'RTC_PEER_LEFT', payload: message.payload });
       }
     } catch (e) {
