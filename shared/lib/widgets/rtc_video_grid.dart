@@ -47,11 +47,59 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
   HMSPeer? localPeer, remotePeer;
   HMSVideoTrack? localPeerVideoTrack, remotePeerVideoTrack;
 
+  bool isPeerInRoom = false;
+  StreamSubscription? _peerEventSub;
+
   @override
   void initState() {
     super.initState();
     startedAt = DateTime.now();
     DevLogger.rtc('Joined 100ms room ${widget.roomId} as ${widget.role} (${widget.userName})');
+
+    final selfId = widget.role == 'trainer' ? 'trainer_aarav' : 'member_dk';
+
+    // Broadcast local user joined
+    SyncService().sendRtcPeerJoined(
+      userId: selfId,
+      userName: widget.userName,
+      role: widget.role,
+      roomId: widget.roomId,
+    );
+
+    // Listen for peer join / leave events
+    _peerEventSub = SyncService().rtcPeerEventStream.listen((eventData) {
+      final event = eventData['event'] as String;
+      final payload = eventData['payload'] as Map<String, dynamic>;
+      final peerUserId = payload['userId'] as String;
+      final peerName = payload['userName'] as String;
+
+      if (peerUserId != selfId && mounted) {
+        if (event == 'RTC_PEER_JOINED') {
+          setState(() {
+            isPeerInRoom = true;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('🎉 $peerName has joined the call!'),
+              backgroundColor: AppColors.success,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        } else if (event == 'RTC_PEER_LEFT') {
+          setState(() {
+            isPeerInRoom = false;
+            remotePeerVideoTrack = null;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('👋 $peerName left the call.'),
+              backgroundColor: AppColors.warning,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
+      }
+    });
 
     _initCamera();
     _initHMSSDK();
@@ -201,6 +249,14 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
 
   @override
   void dispose() {
+    final selfId = widget.role == 'trainer' ? 'trainer_aarav' : 'member_dk';
+    SyncService().sendRtcPeerLeft(
+      userId: selfId,
+      userName: widget.userName,
+      role: widget.role,
+      roomId: widget.roomId,
+    );
+    _peerEventSub?.cancel();
     _durationTimer?.cancel();
     _cameraController?.dispose();
     _hmsSDK?.leave();
@@ -208,6 +264,13 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
   }
 
   void _handleEndCall() {
+    final selfId = widget.role == 'trainer' ? 'trainer_aarav' : 'member_dk';
+    SyncService().sendRtcPeerLeft(
+      userId: selfId,
+      userName: widget.userName,
+      role: widget.role,
+      roomId: widget.roomId,
+    );
     _hmsSDK?.leave();
     final endedAt = DateTime.now();
     DevLogger.rtc('Call ended by ${widget.userName}. Duration: ${elapsedSeconds}s');
@@ -434,7 +497,26 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
         borderRadius: BorderRadius.circular(16),
         child: Stack(
           children: [
-            if (isVideoActive)
+            if (!isSelf && !isPeerInRoom && hmsTrack == null)
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const CircularProgressIndicator(color: AppColors.info, strokeWidth: 2),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Waiting for $name to join...',
+                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Peer notification sent',
+                      style: TextStyle(color: Colors.white54, fontSize: 11),
+                    ),
+                  ],
+                ),
+              )
+            else if (isVideoActive)
               Stack(
                 fit: StackFit.expand,
                 children: [
@@ -474,7 +556,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
                       decoration: BoxDecoration(
                         color: Colors.black54,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.greenAccent, width: 1),
+                        border: Border.all(color: isPeerInRoom || isSelf ? Colors.greenAccent : Colors.amberAccent, width: 1),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -482,14 +564,16 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
-                              color: Colors.greenAccent,
+                            decoration: BoxDecoration(
+                              color: isPeerInRoom || isSelf ? Colors.greenAccent : Colors.amberAccent,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            isSelf ? 'Camera On • 1080p' : '100ms HD Live',
+                            isSelf
+                                ? 'Camera On • 1080p'
+                                : (isPeerInRoom ? '100ms HD Live' : 'Connecting...'),
                             style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ],

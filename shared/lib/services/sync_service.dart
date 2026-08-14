@@ -22,6 +22,7 @@ class SyncService {
   final _sessionLogStreamController = StreamController<List<SessionLogModel>>.broadcast();
   final _typingStreamController = StreamController<Map<String, bool>>.broadcast();
   final _rtcMediaStreamController = StreamController<Map<String, Map<String, bool>>>.broadcast();
+  final _rtcPeerEventStreamController = StreamController<Map<String, dynamic>>.broadcast();
 
   List<MessageModel> _messages = [];
   List<CallRequestModel> _callRequests = [];
@@ -34,6 +35,7 @@ class SyncService {
   Stream<List<SessionLogModel>> get sessionLogStream => _sessionLogStreamController.stream;
   Stream<Map<String, bool>> get typingStream => _typingStreamController.stream;
   Stream<Map<String, Map<String, bool>>> get rtcMediaStream => _rtcMediaStreamController.stream;
+  Stream<Map<String, dynamic>> get rtcPeerEventStream => _rtcPeerEventStreamController.stream;
 
   List<MessageModel> get messages => List.unmodifiable(_messages);
   List<CallRequestModel> get callRequests => List.unmodifiable(_callRequests);
@@ -198,6 +200,12 @@ class SyncService {
         _rtcMediaStates[userId] = {'isMuted': isMuted, 'isVideoOff': isVideoOff};
         _rtcMediaStreamController.add(Map.unmodifiable(_rtcMediaStates));
         DevLogger.rtc('Peer media state updated for $userId: muted=$isMuted, videoOff=$isVideoOff');
+      } else if ((type == 'RTC_PEER_JOINED' || type == 'RTC_PEER_LEFT') && payload != null) {
+        _rtcPeerEventStreamController.add({
+          'event': type,
+          'payload': payload,
+        });
+        DevLogger.rtc('RTC Peer Event ($type): ${payload['userName']} (${payload['userId']})');
       }
     } catch (e) {
       DevLogger.auth('Error handling server WS message', error: e.toString());
@@ -208,6 +216,34 @@ class SyncService {
     _rtcMediaStates[userId] = {'isMuted': isMuted, 'isVideoOff': isVideoOff};
     _rtcMediaStreamController.add(Map.unmodifiable(_rtcMediaStates));
     _sendWs('RTC_MEDIA_STATE', {'userId': userId, 'isMuted': isMuted, 'isVideoOff': isVideoOff});
+  }
+
+  void sendRtcPeerJoined({
+    required String userId,
+    required String userName,
+    required String role,
+    required String roomId,
+  }) {
+    _sendWs('RTC_PEER_JOINED', {
+      'userId': userId,
+      'userName': userName,
+      'role': role,
+      'roomId': roomId,
+    });
+  }
+
+  void sendRtcPeerLeft({
+    required String userId,
+    required String userName,
+    required String role,
+    required String roomId,
+  }) {
+    _sendWs('RTC_PEER_LEFT', {
+      'userId': userId,
+      'userName': userName,
+      'role': role,
+      'roomId': roomId,
+    });
   }
 
   void _sendWs(String type, Map<String, dynamic> payload) {
