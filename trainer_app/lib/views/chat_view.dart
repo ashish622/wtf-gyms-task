@@ -112,17 +112,13 @@ class _TrainerChatViewState extends State<TrainerChatView> {
                 ),
                 onPressed: () {
                   if (hasActiveApproved) {
-                    PreJoinDeviceCheckModal.show(
+                    launchRtcVideoCall(
                       context,
+                      userId: widget.user.id,
                       userName: widget.user.name,
                       role: 'trainer',
-                      onJoin: () {
-                        context.read<CallCubit>().prepareAndJoinCall(
-                              userId: widget.user.id,
-                              role: 'trainer',
-                              request: activeApprovedReq,
-                            );
-                      },
+                      peerName: 'Member DK',
+                      request: activeApprovedReq,
                     );
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(

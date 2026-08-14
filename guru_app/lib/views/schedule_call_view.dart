@@ -310,17 +310,13 @@ class _ScheduleCallViewState extends State<ScheduleCallView> {
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: AppColors.guruPrimary),
                   onPressed: () {
-                    PreJoinDeviceCheckModal.show(
+                    launchRtcVideoCall(
                       context,
+                      userId: widget.user.id,
                       userName: widget.user.name,
                       role: 'member',
-                      onJoin: () {
-                        context.read<CallCubit>().prepareAndJoinCall(
-                              userId: widget.user.id,
-                              role: 'member',
-                              request: req,
-                            );
-                      },
+                      peerName: 'Aarav (Lead Trainer)',
+                      request: req,
                     );
                   },
                   icon: const Icon(Icons.videocam, size: 18),

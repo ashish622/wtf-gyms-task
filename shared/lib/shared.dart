@@ -14,6 +14,7 @@ export 'utils/app_colors.dart';
 export 'utils/app_theme.dart';
 export 'utils/dev_logger.dart';
 export 'utils/date_formatter.dart';
+export 'utils/call_launcher.dart';
 
 // Services
 export 'services/sync_service.dart';

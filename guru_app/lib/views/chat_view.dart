@@ -113,17 +113,13 @@ class _GuruChatViewState extends State<GuruChatView> {
                 ),
                 onPressed: () {
                   if (hasActiveApproved) {
-                    PreJoinDeviceCheckModal.show(
+                    launchRtcVideoCall(
                       context,
+                      userId: widget.user.id,
                       userName: widget.user.name,
                       role: 'member',
-                      onJoin: () {
-                        context.read<CallCubit>().prepareAndJoinCall(
-                              userId: widget.user.id,
-                              role: 'member',
-                              request: activeApprovedReq,
-                            );
-                      },
+                      peerName: 'Aarav (Lead Trainer)',
+                      request: activeApprovedReq,
                     );
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(

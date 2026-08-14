@@ -234,17 +234,13 @@ class _TrainerRequestsViewState extends State<TrainerRequestsView> {
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: AppColors.trainerPrimary),
                   onPressed: () {
-                    PreJoinDeviceCheckModal.show(
+                    launchRtcVideoCall(
                       context,
+                      userId: widget.user.id,
                       userName: widget.user.name,
                       role: 'trainer',
-                      onJoin: () {
-                        context.read<CallCubit>().prepareAndJoinCall(
-                              userId: widget.user.id,
-                              role: 'trainer',
-                              request: req,
-                            );
-                      },
+                      peerName: 'Member DK',
+                      request: req,
                     );
                   },
                   icon: const Icon(Icons.videocam, size: 18),
