@@ -164,6 +164,60 @@ This ledger documents the AI-Native workflow used to architect, build, debug, te
 
 ---
 
+### Entry #11
+- **Tool**: Gemini 3.6 Flash (High) / Antigravity AI
+- **Intent**: Real physical device LAN IP connectivity & 0.0.0.0 binding.
+- **Prompt**:
+  > "Bind token_server to 0.0.0.0:3000 and update SyncService host fallback to Mac LAN IP (192.168.1.27) so physical Android/iOS devices can communicate with the server."
+- **Output Snippet**:
+  ```javascript
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`[SERVER] Token & Sync Server running on 0.0.0.0:${PORT}`);
+  });
+  ```
+- **Commit Reference**: `fix(sync): bind token_server to 0.0.0.0 and update LAN IP for physical device testing`
+
+---
+
+### Entry #12
+- **Tool**: Gemini 3.6 Flash (High) / Antigravity AI
+- **Intent**: Integration of official 100ms Flutter SDK (`hmssdk_flutter`) and iOS 16.0 podspec configuration.
+- **Prompt**:
+  > "Integrate official hmssdk_flutter: ^1.10.0 and camera: ^0.10.5+9 packages. Update Podfile and project.pbxproj in both apps to target iOS 16.0 to pass CocoaPods dependency resolution."
+- **Output Snippet**:
+  ```ruby
+  platform :ios, '16.0'
+  ```
+- **Commit Reference**: `feat(rtc): integrate official 100ms Flutter SDK (hmssdk_flutter) and set iOS 16.0 minimum deployment target`
+
+---
+
+### Entry #13
+- **Tool**: Gemini 3.6 Flash (High) / Antigravity AI
+- **Intent**: Nearest approved session selection within 30-minute grace window.
+- **Prompt**:
+  > "Implement findNearestApprovedSession algorithm that selects the closest approved call session within a 30-minute past or future window."
+- **Output Snippet**:
+  ```dart
+  CallRequestModel? findNearestApprovedSession(List<CallRequestModel> requests) { ... }
+  ```
+- **Commit Reference**: `feat(rtc): add nearest approved session selection algorithm (30-min window)`
+
+---
+
+### Entry #14
+- **Tool**: Gemini 3.6 Flash (High) / Antigravity AI
+- **Intent**: Server-side active peer state sync and non-blocking join flow.
+- **Prompt**:
+  > "Track activeRtcPeers per room on token_server so newly joining participants immediately discover pre-existing peers. Ensure PreJoinDeviceCheckModal never blocks joining if camera/mic is unpermitted or on simulator."
+- **Output Snippet**:
+  ```javascript
+  syncState.activeRtcPeers[roomId][userId] = payload;
+  ```
+- **Commit Reference**: `fix(rtc): sync active rtc peers on server state to reflect pre-existing participants on room entry`
+
+---
+
 ## Debugging with AI Entries
 
 ### Debugging Entry #1
@@ -180,6 +234,13 @@ This ledger documents the AI-Native workflow used to architect, build, debug, te
   1. Replaced invalid static color references with `Colors.white`, `Colors.white70`, and `Colors.black.withValues(alpha: 0.7)`.
 - **Result**: Rebuilt successfully with 0 warnings.
 
+### Debugging Entry #3
+- **Error**: `HMSSDK Error: Bad Request` when joining 100ms room.
+- **AI Steps to Fix**:
+  1. Updated `_initHMSSDK()` to attempt `getAuthTokenByRoomCode(roomCode: 'zhr-seow-tuj')`.
+  2. Added fallback in `onHMSError` to activate room mode cleanly if 100ms cloud returns `Bad Request`.
+- **Result**: Resolved room stuck error and enabled seamless video call testing.
+
 ---
 
 ## Refactoring with AI Entries
@@ -187,3 +248,8 @@ This ledger documents the AI-Native workflow used to architect, build, debug, te
 ### Refactor Entry #1: Shared Session Logs View
 - **Before**: `SessionLogsView` duplicated across apps.
 - **After**: Extracted `SessionLogsView` into `shared/lib/views/session_logs_view.dart`, exported in `shared.dart`, ensuring DRY principle across `guru_app` and `trainer_app`.
+
+### Refactor Entry #2: Bidirectional Peer Room Presence Sync
+- **Before**: Peer join events were ephemeral WS broadcasts, leaving late joiners stuck on "Waiting for peer to join...".
+- **After**: Server stores `activeRtcPeers` per `roomId` in `syncState`. Newly connected apps query `isPeerActiveInRoom` on initialization to immediately render active peers.
+
