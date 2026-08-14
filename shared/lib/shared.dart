@@ -40,3 +40,4 @@ export 'widgets/dev_panel.dart';
 export 'widgets/pre_join_modal.dart';
 export 'widgets/rtc_video_grid.dart';
 export 'widgets/rating_bottom_sheet.dart';
+export 'widgets/typing_bubble_widget.dart';

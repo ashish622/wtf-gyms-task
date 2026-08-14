@@ -161,11 +161,16 @@ class _TrainerChatViewState extends State<TrainerChatView> {
                   );
                 }
 
+                final isMemberTyping = state.typingUsers['member_dk'] ?? false;
+
                 return ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.only(top: 12, bottom: 12),
-                  itemCount: state.messages.length,
+                  itemCount: state.messages.length + (isMemberTyping ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (index == state.messages.length) {
+                      return const TypingBubbleWidget(senderName: 'DK');
+                    }
                     final message = state.messages[index];
                     final isMe = message.senderId == widget.user.id;
                     return ChatBubble(message: message, isMe: isMe);

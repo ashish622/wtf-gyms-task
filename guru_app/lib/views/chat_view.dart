@@ -163,11 +163,16 @@ class _GuruChatViewState extends State<GuruChatView> {
                   );
                 }
 
+                final isTrainerTyping = state.typingUsers['trainer_aarav'] ?? false;
+
                 return ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.only(top: 12, bottom: 12),
-                  itemCount: state.messages.length,
+                  itemCount: state.messages.length + (isTrainerTyping ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (index == state.messages.length) {
+                      return const TypingBubbleWidget(senderName: 'Aarav');
+                    }
                     final message = state.messages[index];
                     final isMe = message.senderId == widget.user.id;
                     return ChatBubble(message: message, isMe: isMe);
