@@ -20,9 +20,10 @@ class _ScheduleCallViewState extends State<ScheduleCallView> {
     TimeOfDay(hour: 9, minute: 0),
     TimeOfDay(hour: 10, minute: 30),
     TimeOfDay(hour: 14, minute: 0),
+    TimeOfDay(hour: 15, minute: 25),
     TimeOfDay(hour: 16, minute: 30),
     TimeOfDay(hour: 18, minute: 0),
-    TimeOfDay(hour: 19, minute: 30),
+    // TimeOfDay(hour: 19, minute: 30),
   ];
 
   @override

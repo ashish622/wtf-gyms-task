@@ -67,5 +67,55 @@ void main() {
       expect(exportSummary, contains('Rating: 5/5 Stars'));
       expect(exportSummary, contains('Member Notes: Felt great energy during call!'));
     });
+
+    test('Nearest Approved Session Selection test (within 30 mins past or future)', () {
+      final now = DateTime(2026, 8, 14, 15, 0, 0); // 3:00 PM
+
+      final req1 = CallRequestModel(
+        id: 'req_45m_ago',
+        memberId: 'm1',
+        trainerId: 't1',
+        scheduledFor: now.subtract(const Duration(minutes: 45)), // 45m ago -> Expired (>30m)
+        status: 'approved',
+        requestedAt: now,
+        note: 'Session 1',
+      );
+
+      final req2 = CallRequestModel(
+        id: 'req_20m_ago',
+        memberId: 'm1',
+        trainerId: 't1',
+        scheduledFor: now.subtract(const Duration(minutes: 20)), // 20m ago -> Eligible (<=30m)
+        status: 'approved',
+        requestedAt: now,
+        note: 'Session 2',
+      );
+
+      final req3 = CallRequestModel(
+        id: 'req_10m_future',
+        memberId: 'm1',
+        trainerId: 't1',
+        scheduledFor: now.add(const Duration(minutes: 10)), // 10m future -> Eligible
+        status: 'approved',
+        requestedAt: now,
+        note: 'Session 3',
+      );
+
+      final req4 = CallRequestModel(
+        id: 'req_pending',
+        memberId: 'm1',
+        trainerId: 't1',
+        scheduledFor: now.add(const Duration(minutes: 2)), // 2m future but pending -> Ineligible
+        status: 'pending',
+        requestedAt: now,
+        note: 'Session 4',
+      );
+
+      final nearest = findNearestApprovedSession([req1, req2, req3, req4], now: now);
+
+      // req3 (10m in future) is closer to now (10m < 20m) than req2 (20m ago)
+      expect(nearest, isNotNull);
+      expect(nearest!.id, equals('req_10m_future'));
+    });
   });
 }
