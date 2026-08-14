@@ -124,6 +124,7 @@ void launchRtcVideoCall(
             fullscreenDialog: true,
             builder: (roomContext) => RtcVideoRoomScreen(
               roomId: callCubit.state.activeRoomMeta!.hmsRoomId,
+              authToken: callCubit.state.activeToken,
               userName: userName,
               role: role,
               peerName: peerName,

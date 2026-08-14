@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
+import 'package:hmssdk_flutter/hmssdk_flutter.dart';
 import '../utils/app_colors.dart';
 import '../utils/dev_logger.dart';
 import '../services/sync_service.dart';
 
 class RtcVideoRoomScreen extends StatefulWidget {
   final String roomId;
+  final String? authToken;
   final String userName;
   final String role; // 'trainer' | 'member'
   final String peerName;
@@ -15,6 +17,7 @@ class RtcVideoRoomScreen extends StatefulWidget {
   const RtcVideoRoomScreen({
     super.key,
     required this.roomId,
+    this.authToken,
     required this.userName,
     required this.role,
     required this.peerName,
@@ -25,7 +28,7 @@ class RtcVideoRoomScreen extends StatefulWidget {
   State<RtcVideoRoomScreen> createState() => _RtcVideoRoomScreenState();
 }
 
-class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
+class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSUpdateListener {
   bool isMuted = false;
   bool isVideoOff = false;
   bool isFrontCamera = true;
@@ -39,6 +42,11 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
   CameraController? _cameraController;
   bool _isCameraInitialized = false;
 
+  // 100ms SDK State
+  HMSSDK? _hmsSDK;
+  HMSPeer? localPeer, remotePeer;
+  HMSVideoTrack? localPeerVideoTrack, remotePeerVideoTrack;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +54,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
     DevLogger.rtc('Joined 100ms room ${widget.roomId} as ${widget.role} (${widget.userName})');
 
     _initCamera();
+    _initHMSSDK();
 
     _durationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted && !isReconnecting) {
@@ -55,7 +64,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
       }
     });
 
-    // Simulate potential reconnection blip after 25s for testing resilience
+    // Resilience blip test
     Timer(const Duration(seconds: 25), () {
       if (mounted) {
         setState(() => isReconnecting = true);
@@ -68,6 +77,26 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
         });
       }
     });
+  }
+
+  void _initHMSSDK() async {
+    try {
+      _hmsSDK = HMSSDK();
+      await _hmsSDK!.build();
+      _hmsSDK!.addUpdateListener(listener: this);
+
+      if (widget.authToken != null && widget.authToken!.isNotEmpty) {
+        _hmsSDK!.join(
+          config: HMSConfig(
+            authToken: widget.authToken!,
+            userName: widget.userName,
+          ),
+        );
+        DevLogger.rtc('100ms SDK joining room with token length ${widget.authToken!.length}');
+      }
+    } catch (e) {
+      DevLogger.rtc('100ms SDK setup note: ${e.toString()}');
+    }
   }
 
   Future<void> _initCamera() async {
@@ -100,19 +129,86 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
       isFrontCamera = !isFrontCamera;
       _isCameraInitialized = false;
     });
+    _hmsSDK?.switchCamera();
     await _cameraController?.dispose();
     _cameraController = null;
     await _initCamera();
   }
 
+  // ---------------- 100ms HMSUpdateListener Callbacks ----------------
+
+  @override
+  void onJoin({required HMSRoom room}) {
+    DevLogger.rtc('100ms onJoin room: ${room.name}');
+    room.peers?.forEach((peer) {
+      if (peer.isLocal) {
+        localPeer = peer;
+        if (peer.videoTrack != null) localPeerVideoTrack = peer.videoTrack;
+      } else {
+        remotePeer = peer;
+        if (peer.videoTrack != null) remotePeerVideoTrack = peer.videoTrack;
+      }
+    });
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void onPeerUpdate({required HMSPeer peer, required HMSPeerUpdate update}) {
+    if (update == HMSPeerUpdate.peerJoined && !peer.isLocal) {
+      if (mounted) setState(() => remotePeer = peer);
+    } else if (update == HMSPeerUpdate.peerLeft && !peer.isLocal) {
+      if (mounted) setState(() => remotePeer = null);
+    }
+  }
+
+  @override
+  void onTrackUpdate({
+    required HMSTrack track,
+    required HMSTrackUpdate trackUpdate,
+    required HMSPeer peer,
+  }) {
+    if (track.kind == HMSTrackKind.kHMSTrackKindVideo) {
+      if (trackUpdate == HMSTrackUpdate.trackRemoved) {
+        if (peer.isLocal) {
+          if (mounted) setState(() => localPeerVideoTrack = null);
+        } else {
+          if (mounted) setState(() => remotePeerVideoTrack = null);
+        }
+        return;
+      }
+      if (peer.isLocal) {
+        if (mounted) setState(() => localPeerVideoTrack = track as HMSVideoTrack);
+      } else {
+        if (mounted) setState(() => remotePeerVideoTrack = track as HMSVideoTrack);
+      }
+    }
+  }
+
+  @override void onAudioDeviceChanged({HMSAudioDevice? currentAudioDevice, List<HMSAudioDevice>? availableAudioDevice}) {}
+  @override void onChangeTrackStateRequest({required HMSTrackChangeRequest hmsTrackChangeRequest}) {}
+  @override void onHMSError({required HMSException error}) { DevLogger.rtc('HMSSDK Error: ${error.message}'); }
+  @override void onMessage({required HMSMessage message}) {}
+  @override void onReconnected() { DevLogger.rtc('HMSSDK Reconnected'); }
+  @override void onReconnecting() { DevLogger.rtc('HMSSDK Reconnecting...'); }
+  @override void onRemovedFromRoom({required HMSPeerRemovedFromPeer hmsPeerRemovedFromPeer}) {}
+  @override void onRoleChangeRequest({required HMSRoleChangeRequest roleChangeRequest}) {}
+  @override void onRoomUpdate({required HMSRoom room, required HMSRoomUpdate update}) {}
+  @override void onUpdateSpeakers({required List<HMSSpeaker> updateSpeakers}) {}
+  @override void onSessionStoreAvailable({HMSSessionStore? hmsSessionStore}) {}
+  @override void onPeerListUpdate({required List<HMSPeer> addedPeers, required List<HMSPeer> removedPeers}) {}
+
+  // -------------------------------------------------------------------
+
   @override
   void dispose() {
     _durationTimer?.cancel();
     _cameraController?.dispose();
+    _hmsSDK?.leave();
     super.dispose();
   }
 
   void _handleEndCall() {
+    _hmsSDK?.leave();
     final endedAt = DateTime.now();
     DevLogger.rtc('Call ended by ${widget.userName}. Duration: ${elapsedSeconds}s');
     widget.onCallEnded(startedAt, endedAt);
@@ -188,6 +284,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
                         isSelf: false,
                         isVideoActive: !isPeerVideoOff,
                         isMuted: isPeerMuted,
+                        hmsTrack: remotePeerVideoTrack,
                         bgColor: const Color(0xFF1E293B),
                       ),
                     ),
@@ -203,6 +300,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
                         isSelf: true,
                         isVideoActive: !isVideoOff,
                         isMuted: isMuted,
+                        hmsTrack: localPeerVideoTrack,
                         bgColor: const Color(0xFF334155),
                       ),
                     ),
@@ -227,6 +325,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
                           onPressed: () {
                             final newMute = !isMuted;
                             setState(() => isMuted = newMute);
+                            _hmsSDK?.toggleMicMuteState();
                             SyncService().sendRtcMediaState(
                               userId: selfId,
                               isMuted: newMute,
@@ -245,6 +344,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
                           onPressed: () {
                             final newVideoOff = !isVideoOff;
                             setState(() => isVideoOff = newVideoOff);
+                            _hmsSDK?.toggleCameraMuteState();
                             SyncService().sendRtcMediaState(
                               userId: selfId,
                               isMuted: isMuted,
@@ -316,6 +416,7 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
     required bool isSelf,
     required bool isVideoActive,
     required bool isMuted,
+    HMSVideoTrack? hmsTrack,
     required Color bgColor,
   }) {
     return Container(
@@ -337,7 +438,9 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
               Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (isSelf && _isCameraInitialized && _cameraController != null && _cameraController!.value.isInitialized)
+                  if (hmsTrack != null && !hmsTrack.isMute)
+                    HMSVideoView(track: hmsTrack)
+                  else if (isSelf && _isCameraInitialized && _cameraController != null && _cameraController!.value.isInitialized)
                     CameraPreview(_cameraController!)
                   else
                     Image.network(
@@ -414,21 +517,25 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
+                  color: Colors.black54,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      name,
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(width: 6),
                     Icon(
                       isMuted ? Icons.mic_off : Icons.mic,
                       size: 14,
                       color: isMuted ? Colors.redAccent : Colors.greenAccent,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -451,14 +558,12 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton.filled(
-          iconSize: 22,
           style: IconButton.styleFrom(
             backgroundColor: color,
-            foregroundColor: iconColor,
             padding: const EdgeInsets.all(12),
           ),
+          icon: Icon(icon, color: iconColor, size: 22),
           onPressed: onPressed,
-          icon: Icon(icon),
         ),
         const SizedBox(height: 4),
         Text(
