@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../utils/dev_logger.dart';
 import '../utils/app_colors.dart';
+import '../services/sync_service.dart';
 
 class DevPanelFab extends StatelessWidget {
   const DevPanelFab({super.key});
@@ -39,6 +40,19 @@ class DevPanelModal extends StatefulWidget {
 }
 
 class _DevPanelModalState extends State<DevPanelModal> {
+  late TextEditingController _hostController;
+
+  @override
+  void initState() {
+    super.initState();
+    _hostController = TextEditingController(text: SyncService().serverHost);
+  }
+
+  @override
+  void dispose() {
+    _hostController.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     final logs = DevLogger.logs.take(20).toList();
@@ -83,13 +97,67 @@ class _DevPanelModalState extends State<DevPanelModal> {
                 // Env & Build Info Card
                 _buildInfoCard(
                   title: 'Environment & Secrets (Masked)',
-                  items: const {
+                  items: {
                     'Build': 'WTF Gyms AI-Native v1.0.0 (Dart 3.12)',
                     '100ms Access Key': '669a1b92********2f10',
                     '100ms Secret': 'dev_secret_key_********',
-                    'Token Server': 'http://localhost:3000',
+                    'Active Base URL': SyncService().baseUrl,
                     'Local Sync': 'WebSocket / Broadcast Stream',
                   },
+                ),
+                const SizedBox(height: 16),
+
+                // Server Host Configuration Card
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.black26,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Server Host IP (For Real Physical Device Sync)',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Currently connecting to: ${SyncService().baseUrl}',
+                        style: const TextStyle(color: Colors.greenAccent, fontSize: 12),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _hostController,
+                              style: const TextStyle(color: Colors.white, fontSize: 13),
+                              decoration: const InputDecoration(
+                                hintText: 'e.g. 192.168.1.27 or localhost',
+                                hintStyle: TextStyle(color: Colors.white38),
+                                isDense: true,
+                                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(backgroundColor: AppColors.guruPrimary),
+                            onPressed: () {
+                              SyncService().setCustomHost(_hostController.text);
+                              setState(() {});
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Server host set to ${SyncService().baseUrl}')),
+                              );
+                            },
+                            child: const Text('Connect'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
 

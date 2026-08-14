@@ -156,6 +156,6 @@ app.get('/', (req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`🚀 Token Server & Real-Time Sync running on http://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Token Server & Real-Time Sync running on http://0.0.0.0:${PORT} (LAN: http://192.168.1.27:${PORT})`);
 });

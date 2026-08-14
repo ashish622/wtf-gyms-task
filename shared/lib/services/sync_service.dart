@@ -40,14 +40,27 @@ class SyncService {
   List<CallRequestModel> get callRequests => List.unmodifiable(_callRequests);
   List<SessionLogModel> get sessionLogs => List.unmodifiable(_sessionLogs);
 
-  String get _serverHost {
+  String? _customHost;
+
+  String get serverHost => _customHost ?? _defaultHost;
+
+  String get _defaultHost {
     if (kIsWeb) return 'localhost';
     if (Platform.isAndroid) return '10.0.2.2';
-    return 'localhost';
+    // LAN IP for physical device testing
+    return '192.168.1.27';
   }
 
-  String get baseUrl => 'http://$_serverHost:3000';
-  String get wsUrl => 'ws://$_serverHost:3000';
+  void setCustomHost(String host) {
+    if (host.trim().isNotEmpty) {
+      _customHost = host.trim();
+      DevLogger.auth('Updated server host to: $_customHost');
+      _connectWebSocket();
+    }
+  }
+
+  String get baseUrl => 'http://$serverHost:3000';
+  String get wsUrl => 'ws://$serverHost:3000';
 
   Future<void> init() async {
     await _loadFromLocalCache();

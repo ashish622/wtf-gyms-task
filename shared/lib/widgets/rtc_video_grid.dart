@@ -291,33 +291,63 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> {
         child: Stack(
           children: [
             if (isVideoActive)
-              Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      isSelf ? Icons.person : Icons.workspace_premium,
-                      size: 48,
-                      color: Colors.white38,
+              Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.network(
+                    isSelf
+                        ? (widget.role == 'trainer'
+                            ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'
+                            : 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=800')
+                        : (widget.role == 'trainer'
+                            ? 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=800'
+                            : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(color: const Color(0xFF1E293B)),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.black.withValues(alpha: 0.2),
+                          Colors.black.withValues(alpha: 0.5),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Container(
+                  ),
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.black38,
+                        color: Colors.black54,
                         borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.greenAccent, width: 1),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.hd_outlined, color: Colors.greenAccent, size: 14),
-                          SizedBox(width: 4),
-                          Text('100ms HD Live', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Colors.greenAccent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            isSelf ? 'Camera On • 1080p' : '100ms HD Live',
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               )
             else
               Center(
