@@ -51,6 +51,58 @@ class _PreJoinDeviceCheckModalState extends State<PreJoinDeviceCheckModal> {
       final cameraStatus = await Permission.camera.request();
       final micStatus = await Permission.microphone.request();
       DevLogger.rtc('Requested permissions - Camera: $cameraStatus, Mic: $micStatus');
+
+      if (!mounted) return;
+
+      final isCameraDenied = cameraStatus.isDenied || cameraStatus.isPermanentlyDenied;
+      final isMicDenied = micStatus.isDenied || micStatus.isPermanentlyDenied;
+
+      if (isCameraDenied || isMicDenied) {
+        final isPermanentlyDenied = cameraStatus.isPermanentlyDenied || micStatus.isPermanentlyDenied;
+
+        showDialog(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.videocam_off, color: AppColors.error),
+                SizedBox(width: 8),
+                Text('Permissions Required'),
+              ],
+            ),
+            content: Text(
+              isPermanentlyDenied
+                  ? 'Camera and Microphone permissions are permanently denied. Please enable them in your device settings to participate in 100ms video calls.'
+                  : 'Camera and Microphone access are needed for 100ms video calls.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              if (isPermanentlyDenied)
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.guruPrimary),
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                    openAppSettings();
+                  },
+                  icon: const Icon(Icons.settings, size: 16),
+                  label: const Text('Open Settings'),
+                )
+              else
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.guruPrimary),
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                    _requestPermissions();
+                  },
+                  child: const Text('Grant Access'),
+                ),
+            ],
+          ),
+        );
+      }
     } catch (e) {
       DevLogger.rtc('Permission request error', error: e.toString());
     }
