@@ -1,0 +1,50 @@
+PODS:
+  - Flutter (1.0.0)
+  - HMSAnalyticsSDK (0.0.2)
+  - HMSBroadcastExtensionSDK (1.0.1)
+  - HMSHLSPlayerSDK (0.0.2):
+    - HMSAnalyticsSDK (= 0.0.2)
+  - HMSNoiseCancellationModels (1.0.0)
+  - HMSSDK (1.17.0):
+    - HMSAnalyticsSDK (= 0.0.2)
+    - HMSWebRTC (= 1.0.6174)
+  - hmssdk_flutter (1.11.1):
+    - Flutter
+    - HMSBroadcastExtensionSDK (= 1.0.1)
+    - HMSHLSPlayerSDK (= 0.0.2)
+    - HMSNoiseCancellationModels (= 1.0.0)
+    - HMSSDK (= 1.17.0)
+  - HMSWebRTC (1.0.6174)
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - hmssdk_flutter (from `.symlinks/plugins/hmssdk_flutter/ios`)
+
+SPEC REPOS:
+  trunk:
+    - HMSAnalyticsSDK
+    - HMSBroadcastExtensionSDK
+    - HMSHLSPlayerSDK
+    - HMSNoiseCancellationModels
+    - HMSSDK
+    - HMSWebRTC
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  hmssdk_flutter:
+    :path: ".symlinks/plugins/hmssdk_flutter/ios"
+
+SPEC CHECKSUMS:
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  HMSAnalyticsSDK: 4d2a88a729b1eb42f3d25f217c28937ec318a5b7
+  HMSBroadcastExtensionSDK: b32e14990cffd773fb5b5219a4dd56b05bef3b29
+  HMSHLSPlayerSDK: 6a54ad4d12f3dc2270d1ecd24019d71282a4f6a3
+  HMSNoiseCancellationModels: a3bda1405a16015632f4bcabd46ce48f35103b02
+  HMSSDK: 949917ebecb66845558407f8e3b3bfeef5332b02
+  hmssdk_flutter: 74f4b8e20f35b53698e81f16cd1de218adb731df
+  HMSWebRTC: 2a9db363e4bfb2d633ab688c04f47ec20767b4ac
+
+PODFILE CHECKSUM: 5442629a0e43310dea8d09b4a44dc727bc895bae
+
+COCOAPODS: 1.16.2
