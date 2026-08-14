@@ -201,15 +201,13 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
       } else {
         DevLogger.rtc('No camera hardware found on device/simulator.');
         if (mounted) {
-          setState(() => isVideoOff = true);
-          SyncService().sendRtcMediaState(userId: selfId, isMuted: isMuted, isVideoOff: true);
+          SyncService().sendRtcMediaState(userId: selfId, isMuted: isMuted, isVideoOff: false);
         }
       }
     } catch (e) {
       DevLogger.rtc('Camera sensor initialization note', error: e.toString());
       if (mounted) {
-        setState(() => isVideoOff = true);
-        SyncService().sendRtcMediaState(userId: selfId, isMuted: isMuted, isVideoOff: true);
+        SyncService().sendRtcMediaState(userId: selfId, isMuted: isMuted, isVideoOff: false);
       }
     }
   }
