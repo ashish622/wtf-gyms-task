@@ -127,6 +127,9 @@ class SyncService {
         } else {
           _messages.add(msg);
         }
+        // Auto-clear typing indicator for sender upon message delivery
+        _typingUsers[msg.senderId] = false;
+        _typingStreamController.add(Map.unmodifiable(_typingUsers));
         DevLogger.chat('Received message from ${msg.senderId}: "${msg.text}"');
         _notifyMessages();
       } else if (type == 'MESSAGES_READ' && payload != null) {

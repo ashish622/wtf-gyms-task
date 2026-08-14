@@ -49,6 +49,7 @@ class ChatCubit extends Cubit<ChatState> {
   final SyncService _syncService = SyncService();
   StreamSubscription? _messageSub;
   StreamSubscription? _typingSub;
+  Timer? _typingTimer;
 
   ChatCubit() : super(ChatState.initial());
 
@@ -73,6 +74,9 @@ class ChatCubit extends Cubit<ChatState> {
     String? attachmentUrl,
   }) async {
     try {
+      _typingTimer?.cancel();
+      sendTyping(senderId, false);
+
       await _chatService.sendMessage(
         chatId: chatId,
         senderId: senderId,
@@ -96,11 +100,19 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   void sendTyping(String userId, bool isTyping) {
+    _typingTimer?.cancel();
     _chatService.sendTyping(userId, isTyping);
+
+    if (isTyping) {
+      _typingTimer = Timer(const Duration(seconds: 3), () {
+        _chatService.sendTyping(userId, false);
+      });
+    }
   }
 
   @override
   Future<void> close() {
+    _typingTimer?.cancel();
     _messageSub?.cancel();
     _typingSub?.cancel();
     return super.close();

@@ -43,6 +43,8 @@ class _TrainerChatViewState extends State<TrainerChatView> {
     final text = quickReplyText ?? _textController.text.trim();
     if (text.isEmpty) return;
 
+    context.read<ChatCubit>().sendTyping(widget.user.id, false);
+
     context.read<ChatCubit>().sendMessage(
           chatId: 'chat_dk_aarav',
           senderId: widget.user.id,
