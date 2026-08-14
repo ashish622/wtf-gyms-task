@@ -183,5 +183,16 @@ app.get('/', (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Token Server & Real-Time Sync running on http://0.0.0.0:${PORT} (LAN: http://192.168.1.27:${PORT})`);
+  const os = require('os');
+  const interfaces = os.networkInterfaces();
+  let lanIp = '172.31.34.71';
+  for (const name of Object.keys(interfaces)) {
+    for (const iface of interfaces[name] || []) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        lanIp = iface.address;
+        break;
+      }
+    }
+  }
+  console.log(`🚀 Token Server & Real-Time Sync running on http://0.0.0.0:${PORT} (LAN: http://${lanIp}:${PORT})`);
 });

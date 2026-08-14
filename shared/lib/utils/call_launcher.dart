@@ -157,7 +157,7 @@ void launchRtcVideoCall(
       await callCubit.prepareAndJoinCall(
         userId: userId,
         role: role,
-        request: request,
+        request: targetRequest,
       );
 
       if (context.mounted && callCubit.state.inCall && callCubit.state.activeRoomMeta != null) {
@@ -177,8 +177,8 @@ void launchRtcVideoCall(
 
                 // Save session log automatically
                 final log = await sessionLogCubit.addCompletedLog(
-                  memberId: request.memberId,
-                  trainerId: request.trainerId,
+                  memberId: targetRequest.memberId,
+                  trainerId: targetRequest.trainerId,
                   startedAt: startedAt,
                   endedAt: endedAt,
                 );

@@ -23,6 +23,7 @@ class _ScheduleCallViewState extends State<ScheduleCallView> {
     TimeOfDay(hour: 15, minute: 25),
     TimeOfDay(hour: 16, minute: 30),
     TimeOfDay(hour: 18, minute: 0),
+    TimeOfDay(hour: 21, minute: 5),
     // TimeOfDay(hour: 19, minute: 30),
   ];
 

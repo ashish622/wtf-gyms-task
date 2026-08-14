@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../models/message_model.dart';
@@ -37,6 +36,13 @@ class SyncService {
     return roomPeers.containsKey(peerId);
   }
 
+  bool isPeerActiveAnywhere(String peerId) {
+    for (final roomPeers in _activeRtcPeersByRoom.values) {
+      if (roomPeers.containsKey(peerId)) return true;
+    }
+    return false;
+  }
+
   Stream<List<MessageModel>> get messageStream => _messageStreamController.stream;
   Stream<List<CallRequestModel>> get callRequestStream => _callRequestStreamController.stream;
   Stream<List<SessionLogModel>> get sessionLogStream => _sessionLogStreamController.stream;
@@ -53,9 +59,8 @@ class SyncService {
   String get serverHost => _customHost ?? _defaultHost;
 
   String get _defaultHost {
-    if (kIsWeb) return 'localhost';
-    // Use Mac LAN IP for real physical iOS & Android devices
-    return '192.168.1.27';
+    // Current Mac LAN IP for real physical iOS & Android devices, desktop, and web on local network
+    return '172.31.34.71';
   }
 
   void setCustomHost(String host) {

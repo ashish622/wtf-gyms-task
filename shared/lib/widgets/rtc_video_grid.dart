@@ -59,10 +59,10 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
     final selfId = widget.role == 'trainer' ? 'trainer_aarav' : 'member_dk';
     final peerId = widget.role == 'trainer' ? 'member_dk' : 'trainer_aarav';
 
-    // Check if peer is already active in room
-    if (SyncService().isPeerActiveInRoom(widget.roomId, peerId)) {
+    // Check if peer is already active in room or call
+    if (SyncService().isPeerActiveInRoom(widget.roomId, peerId) || SyncService().isPeerActiveAnywhere(peerId)) {
       isPeerInRoom = true;
-      DevLogger.rtc('Peer $peerId is already active in room ${widget.roomId}');
+      DevLogger.rtc('Peer $peerId is already active in call');
     }
 
     // Broadcast local user joined
@@ -571,16 +571,47 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
                   else if (isSelf && _isCameraInitialized && _cameraController != null && _cameraController!.value.isInitialized)
                     CameraPreview(_cameraController!)
                   else
-                    Image.network(
-                      isSelf
-                          ? (widget.role == 'trainer'
-                              ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'
-                              : 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=800')
-                          : (widget.role == 'trainer'
-                              ? 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=800'
-                              : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(color: const Color(0xFF1E293B)),
+                    Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircleAvatar(
+                              radius: 36,
+                              backgroundColor: role == 'trainer' ? AppColors.trainerPrimary : AppColors.guruPrimary,
+                              child: Text(
+                                name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                                style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              name,
+                              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.greenAccent, width: 0.5),
+                              ),
+                              child: const Text(
+                                '● Live RTC Feed',
+                                style: TextStyle(color: Colors.greenAccent, fontSize: 10, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   Container(
                     decoration: BoxDecoration(
@@ -703,4 +734,5 @@ class _RtcVideoRoomScreenState extends State<RtcVideoRoomScreen> implements HMSU
       ],
     );
   }
+
 }
