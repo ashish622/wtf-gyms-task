@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../utils/app_colors.dart';
+import '../utils/dev_logger.dart';
 
 class PreJoinDeviceCheckModal extends StatefulWidget {
   final String userName;
@@ -37,6 +39,22 @@ class PreJoinDeviceCheckModal extends StatefulWidget {
 class _PreJoinDeviceCheckModalState extends State<PreJoinDeviceCheckModal> {
   bool isMicOn = true;
   bool isCameraOn = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _requestPermissions();
+  }
+
+  Future<void> _requestPermissions() async {
+    try {
+      final cameraStatus = await Permission.camera.request();
+      final micStatus = await Permission.microphone.request();
+      DevLogger.rtc('Requested permissions - Camera: $cameraStatus, Mic: $micStatus');
+    } catch (e) {
+      DevLogger.rtc('Permission request error', error: e.toString());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

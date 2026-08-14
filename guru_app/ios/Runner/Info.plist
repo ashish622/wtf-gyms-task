@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>WTF Gyms needs camera access for 100ms video call training sessions.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>WTF Gyms needs microphone access for 100ms video call audio.</string>
 </dict>
 </plist>
