@@ -343,6 +343,30 @@ class SyncService {
     } catch (_) {}
   }
 
+  Future<void> clearAllCaches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+    } catch (_) {}
+
+    _messages.clear();
+    _callRequests.clear();
+    _sessionLogs.clear();
+    _typingUsers.clear();
+
+    _messageStreamController.add([]);
+    _callRequestStreamController.add([]);
+    _sessionLogStreamController.add([]);
+    _typingStreamController.add({});
+
+    try {
+      await http.post(Uri.parse('$baseUrl/api/sync/clear'));
+      DevLogger.auth('Cleared all local device and backend server sync state caches.');
+    } catch (e) {
+      DevLogger.auth('Cleared local device caches.');
+    }
+  }
+
   // Seed default data for test personas
   void seedInitialData() {
     if (_messages.isEmpty) {

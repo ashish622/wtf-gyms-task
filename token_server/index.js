@@ -148,6 +148,16 @@ app.post('/api/sync/broadcast', (req, res) => {
   res.json({ success: true });
 });
 
+app.post('/api/sync/clear', (req, res) => {
+  syncState.messages = [];
+  syncState.callRequests = [];
+  syncState.sessionLogs = [];
+  syncState.typing = {};
+  broadcast({ type: 'INIT_STATE', payload: syncState });
+  console.log('[WS] Cleared all server sync state caches.');
+  res.json({ success: true, message: 'All backend sync state caches cleared.' });
+});
+
 app.get('/', (req, res) => {
   res.json({
     status: 'online',
