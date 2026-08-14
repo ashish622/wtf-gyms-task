@@ -198,29 +198,6 @@ class _DevPanelModalState extends State<DevPanelModal> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-
-                // Clear Cache Button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red.shade900,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: () async {
-                      await SyncService().clearAllCaches();
-                      if (context.mounted) {
-                        setState(() {});
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Cleared all device & server caches!')),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.cleaning_services, size: 16),
-                    label: const Text('Clear All Local & Server Caches'),
-                  ),
-                ),
                 const SizedBox(height: 16),
 
                 const Text(
